@@ -416,10 +416,9 @@ impl ModelMaker<PetriNet> for PetriMaker {
         Self::from(model)
     }
 
-    fn make(&self) -> (PetriNet, ModelContext) {
+    fn make(&self) -> PetriNet {
         let mut new_net = PetriNet::from(self.structure.clone());
-        let ctx = new_net.singleton().unwrap();
-        (new_net, ctx)
+        new_net
     }
 }
 

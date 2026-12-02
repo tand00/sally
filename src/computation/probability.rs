@@ -1,10 +1,9 @@
-use num_traits::Zero;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
-use rand_distr::{Exp, Gamma, Geometric, Normal, Uniform, weighted::WeightedIndex};
+use rand_distr::{Distribution, Exp, Gamma, Geometric, Normal, Uniform, weighted::WeightedIndex};
 
-use crate::models::time::ClockValue;
+use crate::real::Real;
 
 #[derive(Debug, Clone)]
 pub struct ProbabilisticChoice<T>(pub Vec<(T, f64)>, WeightedIndex<f64>);
@@ -33,10 +32,11 @@ impl<T> ProbabilisticChoice<T> {
 
 }
 
+/// Proxy in order to be stored and serializable
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum RealDistribution {
     Dirac(f64),
-    Uniform(f64, f64),
+    Uniform(Real, Real),
     Exp(f64),
     Gamma(f64, f64),
     Erlang(i32, f64),
@@ -51,25 +51,16 @@ impl RealDistribution {
         Self::Dirac(0.0)
     }
 
-    pub fn sample(&self, rng : &mut impl Rng) -> f64 {
+    pub fn sample(&self, rng : &mut impl Rng) -> Real {
         match self {
-            Self::Dirac(x) => *x,
-            Self::Uniform(a, b) => Uniform::new(*a,* b).sample(rng),
-            Self::Exp(r) => Exp::new(*r).unwrap().sample(rng),
-            Self::Gamma(shape, scale) => Gamma::new(*shape, *scale).unwrap().sample(rng),
-            Self::Erlang(shape, scale) => Gamma::new(*shape as f64, *scale).unwrap().sample(rng),
-            Self::Normal(mean, std_dev) => Normal::new(*mean, *std_dev).unwrap().sample(rng),
-            Self::UniformInt(a, b) => Uniform::new(*a,* b).sample(rng) as f64, 
-            Self::Geometric(r) => Geometric::new(*r).unwrap().sample(rng) as f64
-        }
-    }
-
-    pub fn sample_date(&self, rng : &mut impl Rng) -> ClockValue {
-        let date = self.sample(rng);
-        if date < 0.0 {
-            ClockValue::zero()
-        } else {
-            ClockValue::from(date)
+            Self::Dirac(x) => (*x).into(),
+            Self::Uniform(a, b) => Uniform::new(*a,* b).unwrap().sample(rng),
+            Self::Exp(r) => Exp::new(*r).unwrap().sample(rng).into(),
+            Self::Gamma(shape, scale) => Gamma::new(*shape, *scale).unwrap().sample(rng).into(),
+            Self::Erlang(shape, scale) => Gamma::new(*shape as f64, *scale).unwrap().sample(rng).into(),
+            Self::Normal(mean, std_dev) => Normal::new(*mean, *std_dev).unwrap().sample(rng).into(),
+            Self::UniformInt(a, b) => Uniform::new(*a,* b).unwrap().sample(rng).into(), 
+            Self::Geometric(r) => Geometric::new(*r).unwrap().sample(rng).into()
         }
     }
 

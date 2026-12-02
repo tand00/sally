@@ -29,7 +29,8 @@ pub use action::*;
 pub use node::Node;
 
 use num_traits::Zero;
-use rand::{RngExt, seq::IndexedRandom};
+use rand::RngExt;
+use rand_distr::Distribution;
 
 pub mod caching;
 pub mod class_graph;
@@ -47,8 +48,6 @@ pub mod timed_automata;
 pub mod beliefs_graph;
 
 use crate::{computation::{Bound, Interval, virtual_memory::EvaluationType}, real::Real, verification::VerificationBound};
-
-use self::time::ClockValue;
 
 #[derive(Debug, Clone)]
 pub struct CompilationError;
@@ -118,16 +117,21 @@ pub trait Model: Any {
         let mut delayed_state = state;
         let mut delay = Real::zero();
         if !max_delay.is_zero() && self.is_timed() {
-            let delay_range: Interval<Real> = max_delay.into();
-            delay = rng.random_range(delay_range).into();
+            if max_delay.is_finite() {
+                let delay_range: Interval<Real> = max_delay.into();
+                delay = rng.random_range(delay_range).into();
+            } else {
+                let date : f64 = rand_distr::Exp1.sample(&mut rng);
+                delay = date.into();
+            };
             delayed_state = self.delay(delayed_state, delay).unwrap();
         }
-        let actions: Vec<Action> = self.available_actions(&delayed_state).into_iter().collect();
-        let action = actions.choose(&mut rng);
-        if action.is_none() {
+        let mut actions: Vec<Action> = self.available_actions(&delayed_state).into_iter().collect();
+        if actions.is_empty() {
             return (Some(delayed_state), delay, None);
         }
-        let action = action.unwrap().clone();
+        let action_idx = rng.random_range(..actions.len());
+        let action = actions.swap_remove(action_idx);
         let next = self.next(delayed_state, action.clone());
         if next.is_none() {
             return (None, delay, Some(action));
@@ -185,8 +189,13 @@ impl<T: Model + Send + Sync> ModelObject for T {
 }
 
 // Trait that should implement Send and Sync, to be shared amongst threads and do parallel verification by creating local models
-pub trait ModelMaker<T: Model>: Send + Sync {
+pub trait ModelMaker<T: Model, C: ModelConfiguration<T>>: Send + Sync {
     fn create_maker(model: T) -> Self;
 
-    fn make(&self) -> (T, ModelContext);
+    fn make(&self) -> T;
+}
+
+pub trait ModelConfiguration<T: Model>: Send + Sync + Clone {
+    fn init(self) -> T;
+    fn parse(model: T) -> Self;
 }

@@ -2,6 +2,7 @@ use std::{fmt::Display, iter::Sum, ops::{Add, AddAssign, Div, DivAssign, Mul, Mu
 
 use fixed::{traits::{FromFixed, ToFixed}, types::I16F48};
 use num_traits::{One, Zero};
+use rand_distr::uniform::{SampleBorrow, SampleUniform, UniformFloat, UniformSampler};
 use serde::{Deserialize, Serialize};
 
 type InternalType = I16F48;
@@ -127,6 +128,42 @@ impl One for Real {
     fn one() -> Self {
         Real(InternalType::ONE)
     }
+}
+
+pub struct UniformReal(UniformFloat<f64>);
+
+impl UniformSampler for UniformReal {
+    type X = Real;
+
+    fn new<B1, B2>(low: B1, high: B2) -> Result<Self, rand_distr::uniform::Error>
+    where
+        B1: SampleBorrow<Self::X> + Sized,
+        B2: SampleBorrow<Self::X> + Sized 
+    {
+        UniformFloat::<f64>::new(
+            low.borrow().value::<f64>(), 
+            high.borrow().value::<f64>()
+        ).map(UniformReal)
+    }
+
+    fn new_inclusive<B1, B2>(low: B1, high: B2) -> Result<Self, rand_distr::uniform::Error>
+    where
+        B1: SampleBorrow<Self::X> + Sized,
+        B2: SampleBorrow<Self::X> + Sized 
+    {
+        UniformFloat::<f64>::new_inclusive(
+            low.borrow().value::<f64>(), 
+            high.borrow().value::<f64>()
+        ).map(UniformReal)
+    }
+
+    fn sample<R: rand::prelude::Rng + ?Sized>(&self, rng: &mut R) -> Self::X {
+        self.0.sample(rng).into()
+    }
+}
+
+impl SampleUniform for Real {
+    type Sampler = UniformReal;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

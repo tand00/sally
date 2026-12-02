@@ -66,7 +66,8 @@ impl<'a> TAPNRunGenerator<'a> {
             if !enabled {
                 self.firing_dates[transition.index].disable();
             } else if newly_enabled {
-                self.firing_dates[transition.index] = transition.sample_date(&mut self.rng);
+                self.firing_dates[transition.index] = 
+                    transition.sample_date(&mut self.rng).max(Real::zero()).into();
             }
             if reached_upper && self.firing_dates[transition.index] > ClockValue::zero() {
                 self.firing_dates[transition.index].disable();

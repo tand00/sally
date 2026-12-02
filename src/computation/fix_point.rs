@@ -1,4 +1,4 @@
-use std::{marker::PhantomData, usize};
+use std::marker::PhantomData;
 
 pub trait FixPoint<T : PartialEq> {
 

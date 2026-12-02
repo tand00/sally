@@ -11,7 +11,6 @@ use crate::computation::convex::{ContinuousSet, Convex, ToPositive};
 use crate::computation::probability::RealDistribution;
 use crate::models::action::Action;
 use crate::models::model_context::ModelContext;
-use crate::models::time::ClockValue;
 use crate::models::{CompilationResult, Label, Node};
 use crate::real::Real;
 
@@ -305,8 +304,8 @@ impl TAPNTransition {
         }).collect()
     }
 
-    pub fn sample_date(&self, rng : &mut impl Rng) -> ClockValue {
-        self.distribution.sample_date(rng)
+    pub fn sample_date(&self, rng : &mut impl Rng) -> Real {
+        self.distribution.sample(rng)
     }
 
     pub fn has_preset(&self) -> bool {

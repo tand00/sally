@@ -1,6 +1,6 @@
 use std::{fmt::{self, Display}, ops::{Add, AddAssign, BitAnd, Mul, Neg, Sub, SubAssign}};
 use num_traits::{Bounded, Zero};
-use rand_distr::uniform::SampleRange;
+use rand_distr::uniform::{SampleRange, SampleUniform};
 use serde::{Deserialize, Serialize};
 
 use crate::{computation::convex::{Convex, Delta, Disjoint, Measurable, ToPositive}, real::{Len, Real}};
@@ -79,6 +79,15 @@ impl<T> Interval<T> {
     pub fn make_closed(&mut self) {
         self.0.make_large();
         self.1.make_large();
+    }
+
+    pub fn is_singleton(&self) -> bool 
+        where T: PartialEq
+    {
+        match (&self.0, &self.1) {
+            (Large(x), Large(y)) if x == y => true,
+            _ => false
+        }
     }
 
 }
@@ -328,9 +337,17 @@ impl<T : Clone + PartialOrd> Convex<T> for Interval<T> {
 
 }
 
-impl<T: PartialOrd> SampleRange<T> for Interval<T> {
+impl<T: PartialOrd + SampleUniform> SampleRange<T> for Interval<T> {
     fn sample_single<R: rand::prelude::Rng + ?Sized>(self, rng: &mut R) -> Result<T, rand_distr::uniform::Error> {
-        todo!()
+        match (self.0, self.1) {
+            (Strict(x), Strict(y))
+            | (Large(x), Strict(y)) => (x..y).sample_single(rng),
+            (Large(x), Large(y)) 
+            | (Strict(x), Large(y)) => (x..=y).sample_single(rng),
+            _ => {
+                panic!("Cannot sample from infinite density !")
+            }
+        }
     }
 
     fn is_empty(&self) -> bool {
@@ -344,19 +361,10 @@ impl<T: Zero + PartialEq> From<Bound<T>> for Interval<T> {
     }
 }
 
-impl Measurable for Interval<Real> {
+impl<T: Into<Real> + Sub<Output = T> + Copy> Measurable for Interval<T> {
     fn len(&self) -> Len {
         match self.1 - self.0 {
-            Strict(x) | Large(x) => x.into(),
-            _ => Len::Infinite
-        }
-    }
-}
-
-impl Measurable for Interval<i32> {
-    fn len(&self) -> Len {
-        match self.1 - self.0 {
-            Strict(x) | Large(x) => Real::from(x).into(),
+            Strict(x) | Large(x) => x.into().into(),
             _ => Len::Infinite
         }
     }

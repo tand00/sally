@@ -111,6 +111,20 @@ impl<T> Bound<T> {
         *self = temp.large();
     }
 
+    pub fn is_infinite(&self) -> bool {
+        match self {
+            Strict(_) | Large(_) => false,
+            Infinite | MinusInfinite => true,
+        }
+    }
+
+    pub fn is_finite(&self) -> bool {
+        match self {
+            Strict(_) | Large(_) => true,
+            Infinite | MinusInfinite => false,
+        }
+    }
+
 }
 
 impl<T> From<T> for Bound<T> {
