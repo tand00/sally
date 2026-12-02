@@ -67,7 +67,7 @@ impl Model for TimedAutomaton {
         }).collect()
     }
 
-    fn get_meta(&self) -> ModelMeta {
+    fn get_meta() -> ModelMeta {
         ModelMeta {
             name: lbl("TimedAutomata"),
             description: "Generic timed automata with multiple clocks".to_owned(),

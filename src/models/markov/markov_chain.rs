@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{computation::probability::ProbabilisticChoice, models::{CompilationResult, Edge, Label, Model, ModelMaker, ModelMeta, ModelState, Node, action::Action, lbl, model_context::ModelContext, model_var::{ModelVar, VarType}, time::ClockValue}, real::Real, verification::{Verifiable, VerificationBound, smc::RandomRunIterator}};
+use crate::{computation::probability::ProbabilisticChoice, models::{CompilationResult, Edge, Label, Model, ModelConfiguration, ModelMeta, ModelState, Node, action::Action, lbl, model_context::ModelContext, model_var::{ModelVar, VarType}, time::ClockValue}, real::Real, verification::{Verifiable, VerificationBound, smc::RandomRunIterator}};
 
 use super::markov_node::MarkovNode;
 
@@ -40,34 +40,17 @@ impl MarkovChain {
     }
 
     fn build_node_outputs(&self, ctx : &ModelContext, node : &mut MarkovNode) {
-        if node.is_choice() {
-            node.actions = HashMap::new();
-            for (a_label, c) in node.outputs.iter() {
-                let action = ctx.get_action(a_label).unwrap_or_else(|| {
-                    panic!("Unable to find action ! Maybe node hasn't been compiled");
-                });
-                let mapped : Vec<(usize, f64)> = c.iter().map(|(l,p)| {
-                    (self.nodes_dic[l], *p)
-                }).collect();
-                let choice = ProbabilisticChoice::new(mapped).normalized();
-                node.actions.insert(action, choice);
-            }
-        } else if node.outputs.len() > 0 {
-            for (_, c) in node.outputs.iter() {
-                let mapped : Vec<(usize, f64)> = c.iter().map(|(l,p)| {
-                    (self.nodes_dic[l], *p)
-                }).collect();
-                let choice = ProbabilisticChoice::new(mapped).normalized();
-                node.actions = HashMap::from([ (Action::Epsilon, choice) ])
-            }
-        } else {
-            node.actions = HashMap::new();
+        node.actions = HashMap::new();
+        for (a_label, c) in node.outputs.iter() {
+            let action = ctx.get_action(a_label).unwrap_or_else(|| {
+                panic!("Unable to find action ! Maybe node hasn't been compiled");
+            });
+            let mapped : Vec<(usize, f64)> = c.iter().map(|(l,p)| {
+                (self.nodes_dic[l], *p)
+            }).collect();
+            let choice = ProbabilisticChoice::new(mapped).normalized();
+            node.actions.insert(action, choice);
         }
-
-    }
-
-    pub fn get_structure(&self) -> Vec<MarkovNode> {
-        self.nodes.clone()
     }
 
 }
@@ -94,7 +77,7 @@ impl Model for MarkovChain {
         self.get_current_node(state).available_actions()
     }
 
-    fn get_meta(&self) -> ModelMeta {
+    fn get_meta() -> ModelMeta {
         ModelMeta {
             name: lbl("MarkovChain"),
             description: String::from("Generic Markov chain, can contain decision nodes"),
@@ -147,21 +130,12 @@ impl Model for MarkovChain {
 
 }
 
-pub struct MarkovChainMaker {
-    pub structure : Vec<MarkovNode>
-}
-
-impl ModelMaker<MarkovChain> for MarkovChainMaker {
-
-    fn create_maker(model : MarkovChain) -> Self {
-        MarkovChainMaker {
-            structure : model.get_structure()
-        }
+impl ModelConfiguration<MarkovChain> for Vec<MarkovNode> {
+    fn init(self) -> MarkovChain {
+        MarkovChain::new(self)
     }
 
-    fn make(&self) -> MarkovChain {
-        let chain = MarkovChain::new(self.structure.clone());
-        chain
+    fn parse(model: &MarkovChain) -> Self {
+        model.nodes.clone()
     }
-
 }

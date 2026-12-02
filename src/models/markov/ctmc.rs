@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{computation::probability::ProbabilisticChoice, models::{CompilationResult, Label, Model, ModelMaker, ModelMeta, ModelState, Node, action::Action, lbl, model_context::ModelContext, model_var::ModelVar, time::ClockValue}, real::Real, verification::{VerificationBound, smc::RandomRunIterator}};
+use crate::{computation::probability::ProbabilisticChoice, models::{CompilationResult, Label, Model, ModelMeta, ModelState, Node, action::Action, lbl, model_context::ModelContext, model_var::ModelVar, time::ClockValue}, real::Real, verification::{VerificationBound, smc::RandomRunIterator}};
 
 use std::rc::Rc;
 
@@ -26,7 +26,7 @@ impl Model for CTMarkovChain {
         todo!()
     }
 
-    fn get_meta(&self) -> ModelMeta {
+    fn get_meta() -> ModelMeta {
         ModelMeta {
             name: lbl("CTMC"),
             description: String::from("Continuous Time Markov chain, can contain decision nodes"),

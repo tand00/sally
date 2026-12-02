@@ -37,24 +37,6 @@ impl Observable for ModelState {
 
 }
 
-impl Observable for Action {
-    type Observed = Self;
-
-    fn observe(&self, ctx : &ObservationContext, _fun : &ObservationFunction) -> Self::Observed {
-        let base = self.base();
-        if !ctx.links.actions.contains_key(&base) {
-            return Action::Epsilon;
-        }
-        let result = ctx.links.actions[&base].clone();
-        match self {
-            Action::Epsilon => Action::Epsilon,
-            Action::Base(_) => result,
-            Action::WithData(_, d) => result.with_data(d.clone())
-        }
-    }
-
-}
-
 impl Observable for StateClass {
     type Observed = Self;
 

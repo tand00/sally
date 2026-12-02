@@ -4,11 +4,11 @@ use std::{
     sync::Arc,
 };
 
-use crate::{computation::Bound, models::{class_graph::StateClassGenerator, digraph::search_strategy::BreadthFirst}, real::Real, verification::{Verifiable, VerificationBound, smc::RandomRunIterator}};
+use crate::{computation::Bound, models::{ModelConfiguration, class_graph::StateClassGenerator, digraph::search_strategy::BreadthFirst}, real::Real, verification::{Verifiable, VerificationBound, smc::RandomRunIterator}};
 
 use super::{
     action::Action, lbl, model_context::ModelContext, time::ClockValue,
-    CompilationResult, Edge, Label, Model, ModelMaker, ModelMeta, ModelState, Node,
+    CompilationResult, Edge, Label, Model, ModelMeta, ModelState, Node,
 };
 
 mod petri_place;
@@ -185,23 +185,6 @@ impl PetriNet {
         transition.output_edges.set(output_edges).unwrap();
     }
 
-    pub fn get_structure(&self) -> PetriStructure {
-        let mut places: Vec<PetriPlace> = Vec::new();
-        let mut transitions: Vec<PetriTransition> = Vec::new();
-        for place_ptr in self.places.iter() {
-            let place = PetriPlace::clone(place_ptr);
-            places.push(place);
-        }
-        for transi_ptr in self.transitions.iter() {
-            let transi = PetriTransition::clone(transi_ptr);
-            transitions.push(transi);
-        }
-        PetriStructure {
-            places,
-            transitions,
-        }
-    }
-
     pub fn get_transition_action(&self, transi_index: usize) -> Action {
         self.transitions[transi_index].get_action()
     }
@@ -297,7 +280,7 @@ impl Model for PetriNet {
         Some(state)
     }
 
-    fn get_meta(&self) -> ModelMeta {
+    fn get_meta() -> ModelMeta {
         ModelMeta {
             name: lbl("TPN"),
             description: String::from(
@@ -376,24 +359,6 @@ impl Model for PetriNet {
 
 }
 
-impl Serialize for PetriNet {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer 
-    {
-        self.get_structure().serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for PetriNet {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de> 
-    {
-        Ok(PetriStructure::deserialize(deserializer)?.into())
-    }
-}
-
 // Display implementations ---
 impl fmt::Display for PetriNet {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -401,43 +366,29 @@ impl fmt::Display for PetriNet {
     }
 }
 
+impl ModelConfiguration<PetriNet> for PetriStructure {
+    fn init(self) -> PetriNet {
+        PetriNet::new(self.places, self.transitions)
+    }
+
+    fn parse(model: &PetriNet) -> Self {
+        let places = model.places.iter().map(|p| PetriPlace::clone(p)).collect();
+        let transitions = model.transitions.iter().map(|t| PetriTransition::clone(t)).collect();
+        PetriStructure {
+            places,
+            transitions,
+        }
+    }
+}
+
 impl From<PetriStructure> for PetriNet {
     fn from(value: PetriStructure) -> Self {
-        PetriNet::new(value.places, value.transitions)
-    }
-}
-
-pub struct PetriMaker {
-    pub structure: PetriStructure,
-}
-
-impl ModelMaker<PetriNet> for PetriMaker {
-    fn create_maker(model: PetriNet) -> Self {
-        Self::from(model)
-    }
-
-    fn make(&self) -> PetriNet {
-        let mut new_net = PetriNet::from(self.structure.clone());
-        new_net
-    }
-}
-
-impl From<PetriStructure> for PetriMaker {
-    fn from(value: PetriStructure) -> Self {
-        PetriMaker { structure: value }
-    }
-}
-
-impl From<PetriNet> for PetriMaker {
-    fn from(value: PetriNet) -> Self {
-        PetriMaker {
-            structure: value.get_structure(),
-        }
+        value.init()
     }
 }
 
 impl From<&PetriNet> for PetriStructure {
     fn from(value: &PetriNet) -> Self {
-        value.get_structure()
+        PetriStructure::parse(value)
     }
 }

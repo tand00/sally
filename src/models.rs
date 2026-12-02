@@ -103,7 +103,7 @@ pub trait Model: Any {
         state
     }
 
-    fn get_meta(&self) -> ModelMeta;
+    fn get_meta() -> ModelMeta where Self: Sized;
 
     fn is_timed(&self) -> bool;
 
@@ -163,6 +163,12 @@ pub trait Model: Any {
 
     fn edges(&self) -> Vec<Edge<String, Label, Label>>;
 
+    fn configuration<U: ModelConfiguration<Self>>(&self) -> U 
+        where Self: Sized
+    {
+        U::parse(self)
+    }
+
 }
 
 // Blanket implementation to add downgrading capabilities and calls to statics for each object implementing Model
@@ -171,6 +177,7 @@ pub trait ModelObject: Model + Send + Sync {
     fn as_any_mut(&mut self) -> &mut dyn Any;
     fn into_any(self) -> Box<dyn Any>;
     fn model_object(&self) -> &dyn ModelObject;
+    fn get_model_meta(&self) -> ModelMeta;
 }
 
 impl<T: Model + Send + Sync> ModelObject for T {
@@ -186,16 +193,18 @@ impl<T: Model + Send + Sync> ModelObject for T {
     fn model_object(&self) -> &dyn ModelObject {
         self
     }
+    fn get_model_meta(&self) -> ModelMeta {
+        Self::get_meta()
+    }
 }
 
 // Trait that should implement Send and Sync, to be shared amongst threads and do parallel verification by creating local models
-pub trait ModelMaker<T: Model, C: ModelConfiguration<T>>: Send + Sync {
-    fn create_maker(model: T) -> Self;
-
-    fn make(&self) -> T;
-}
-
 pub trait ModelConfiguration<T: Model>: Send + Sync + Clone {
     fn init(self) -> T;
-    fn parse(model: T) -> Self;
+
+    fn init_new(&self) -> T {
+        self.clone().init()
+    }
+
+    fn parse(model: &T) -> Self;
 }

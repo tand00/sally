@@ -21,9 +21,7 @@ impl Display for TranslationError {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TranslationType {
-    Unspecified,
     SymbolicSpace,
-    Observation,
     Simulation,
     Bisimulation
 }

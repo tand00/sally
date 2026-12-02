@@ -7,7 +7,7 @@ use tapn_run_generator::TAPNRunGenerator;
 use tapn_token::*;
 use tapn_transition::TAPNTransition;
 
-use crate::{computation::Bound, real::Real, verification::VerificationBound};
+use crate::{computation::Bound, models::ModelConfiguration, real::Real, verification::VerificationBound};
 
 use super::{action::Action, lbl, model_context::ModelContext, model_storage::ModelStorage, CompilationResult, Edge, Label, Model, ModelMeta, ModelState, Node};
 
@@ -130,28 +130,11 @@ impl TAPN {
         transition.transport_edges.set(transports).unwrap();
     }
 
-    pub fn get_structure(&self) -> TAPNStructure {
-        let mut places: Vec<TAPNPlace> = Vec::new();
-        let mut transitions: Vec<TAPNTransition> = Vec::new();
-        for place_ptr in self.places.iter() {
-            let place = TAPNPlace::clone(place_ptr);
-            places.push(place);
-        }
-        for transi_ptr in self.transitions.iter() {
-            let transi = TAPNTransition::clone(transi_ptr);
-            transitions.push(transi);
-        }
-        TAPNStructure {
-            places,
-            transitions,
-        }
-    }
-
 }
 
 impl Model for TAPN {
 
-    fn get_meta(&self) -> ModelMeta {
+    fn get_meta() -> ModelMeta {
         ModelMeta {
             name: lbl("TAPN"),
             description: String::from("Timed-Arcs Petri net"),
@@ -289,14 +272,29 @@ impl Model for TAPN {
 
 }
 
+impl ModelConfiguration<TAPN> for TAPNStructure {
+    fn init(self) -> TAPN {
+        TAPN::new(self.places, self.transitions)
+    }
+
+    fn parse(model: &TAPN) -> Self {
+        let places = model.places.iter().map(|p| TAPNPlace::clone(p)).collect();
+        let transitions = model.transitions.iter().map(|t| TAPNTransition::clone(t)).collect();
+        TAPNStructure {
+            places,
+            transitions,
+        }
+    }
+}
+
 impl From<TAPNStructure> for TAPN {
     fn from(value: TAPNStructure) -> Self {
-        TAPN::new(value.places, value.transitions)
+        value.init()
     }
 }
 
 impl From<&TAPN> for TAPNStructure {
     fn from(value: &TAPN) -> Self {
-        value.get_structure()
+        TAPNStructure::parse(value)
     }
 }

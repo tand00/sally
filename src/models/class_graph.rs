@@ -157,7 +157,7 @@ impl ClassGraph {
 
 impl Model for ClassGraph {
 
-    fn get_meta(&self) -> ModelMeta {
+    fn get_meta() -> ModelMeta {
         ModelMeta {
             name : lbl("ClassGraph"),
             description : String::from("Petri net Class graph, each node is associated with a DBM and is an aggregate of possible Petri states"),

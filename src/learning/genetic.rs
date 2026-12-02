@@ -5,7 +5,7 @@ use rayon::prelude::*;
 
 use crate::computation::probability::ProbabilisticChoice;
 use crate::log::*;
-use crate::models::{Model, ModelMaker};
+use crate::models::{Model, ModelConfiguration};
 
 pub trait Genetizable : Sync + Send {
     fn cross(&self, other : &Self) -> Self;
@@ -35,7 +35,7 @@ impl<T : Genetizable> GeneticOptimizer<T> {
             x.1 = (self.fitness)(&x.0)
         });
         candidates.par_sort_by(|a,b| {
-            a.1.partial_cmp(&b.1).unwrap()
+            b.1.partial_cmp(&a.1).unwrap()
         });
     }
 
@@ -45,7 +45,7 @@ impl<T : Genetizable> GeneticOptimizer<T> {
         ).collect()
     }
 
-    pub fn optimize(&self, generations : usize, population : usize, elite : usize, mutation_rate : f64) -> (T, f64) {
+    pub fn optimize(&self, generations : usize, population : usize, elite : usize, mutation_rate : f64) -> Vec<(T, f64)> {
         info("Genetic optimization");
         continue_info(format!("Generations : {generations} | Population : {population} | Elite size : {elite}"));
         let now = Instant::now();
@@ -57,7 +57,7 @@ impl<T : Genetizable> GeneticOptimizer<T> {
             pending(format!("Executing generation {}...", (g+1)));
 
             self.score_sort(&mut candidates);
-            let best_score = candidates.last().unwrap().1;
+            let best_score = candidates.first().unwrap().1;
             continue_info(format!("Best fitness : {best_score}"));
 
             if g == (generations - 1) {
@@ -81,25 +81,26 @@ impl<T : Genetizable> GeneticOptimizer<T> {
             for _ in 0..elite {
                 children.push(candidates.pop().unwrap());
             }
-            candidates = children;
+            candidates.truncate(elite);
+            candidates.append(&mut children);
         }
         let time = now.elapsed().as_secs_f64();
         positive("Genetic optimization finished !");
         continue_info(format!("Time : {time}s"));
-        candidates.pop().unwrap()
+        candidates
     }
 
 }
 
 impl<T : Genetizable + Model> GeneticOptimizer<T> {
 
-    pub fn from_maker<M,F>(maker : M, fitness : F) -> Self
+    pub fn from_config<M,F>(config : M, fitness : F) -> Self
         where 
-            M : ModelMaker<T> + 'static,
+            M : ModelConfiguration<T> + 'static,
             F : (Fn(&T) -> f64) + Sync + Send + 'static
     {
         GeneticOptimizer {
-            generator : Box::new(move || maker.make().0),
+            generator : Box::new(move || config.init_new()),
             fitness : Box::new(fitness),
         }
     }

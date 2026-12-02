@@ -35,17 +35,6 @@ impl MarkovNode {
         }
     }
 
-    pub fn probabilistic(label : Label, outputs : Vec<(Label, f64)>) -> MarkovNode {
-        let action = Action::Epsilon;
-        MarkovNode {
-            label,
-            outputs : HashMap::from([ 
-                (Label::from(action.to_string()), outputs) 
-            ]),
-            ..Default::default()
-        }
-    }
-
     pub fn get_var(&self) -> &ModelVar {
         &self.var
     }
@@ -54,16 +43,10 @@ impl MarkovNode {
         self.var = var
     }
 
-    pub fn is_choice(&self) -> bool {
-        self.outputs.len() > 1
-    }
-
     pub fn compile(&mut self, ctx : &mut ModelContext) -> CompilationResult<()> {
         self.set_var(ctx.add_var(self.get_label(), VarType::VarU8));
-        if self.is_choice() {
-            for action_name in self.outputs.keys() {
-                ctx.get_or_add_action(action_name.clone());
-            }
+        for action_name in self.outputs.keys() {
+            ctx.get_or_add_action(action_name.clone());
         }
         Ok(())
     }
