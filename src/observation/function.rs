@@ -1,21 +1,15 @@
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
-use VarPolicy::*;
 
 use crate::models::{Action, ModelClock, ModelContext, ModelVar, Label};
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum VarPolicy {
+    #[default]
     SumVars,
     MaxVar,
     UnitVar,
-}
-
-impl Default for VarPolicy {
-    fn default() -> Self {
-        SumVars
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -52,24 +46,21 @@ impl ObservationFunction {
     pub fn get_links(&self, source : &ModelContext, dest : &ModelContext) -> ObservationLinks {
         let mut links = ObservationLinks::default();
         for var in source.get_vars() {
-            if !self.vars.contains_key(&var.name) {
+            let Some(observed) = self.vars.get(&var.name) else {
                 continue;
-            }
-            let observed = &self.vars[&var.name];
+            };
             links.vars.insert(var.clone(), dest.get_var(observed).unwrap());
         }
         for clock in source.get_clocks() {
-            if !self.clocks.contains_key(&clock.name) {
+            let Some(observed) = self.clocks.get(&clock.name) else {
                 continue;
-            }
-            let observed = &self.clocks[&clock.name];
+            };
             links.clocks.insert(clock.clone(), dest.get_clock(observed).unwrap());
         }
         for (l,action) in source.get_actions() {
-            if !self.actions.contains_key(l) {
+            let Some(observed) = self.actions.get(l) else {
                 continue;
-            }
-            let observed = &self.actions[l];
+            };
             links.actions.insert(action.clone(), dest.get_action(observed).unwrap());
         }
         links
@@ -84,26 +75,21 @@ impl ObservationFunction {
             context.add_storage();
         }
         for var in source.get_vars() {
-            let var_label = var.get_name();
-            if !self.vars.contains_key(&var_label) {
+            let Some(observed_label) = self.vars.get(&var.name).cloned() else {
                 continue;
-            }
-            let observed_label = self.vars[&var_label].clone();
+            };
             context.get_or_add_var(observed_label, var.get_type());
         }
         for clock in source.get_clocks() {
-            let clock_label = clock.get_name();
-            if !self.clocks.contains_key(&clock_label) {
+            let Some(observed_label) = self.clocks.get(&clock.name).cloned() else {
                 continue;
-            }
-            let observed_label = self.clocks[&clock_label].clone();
+            };
             context.get_or_add_clock(observed_label);
         }
         for (action_name, _) in source.get_actions() {
-            if !self.actions.contains_key(action_name) {
+            let Some(observed_label) = self.actions.get(action_name).cloned() else {
                 continue;
-            }
-            let observed_label = self.actions[action_name].clone();
+            };
             context.get_or_add_action(observed_label);
         }
         context

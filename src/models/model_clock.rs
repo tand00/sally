@@ -24,10 +24,6 @@ impl ModelClock {
         }
     }
 
-    pub fn get_name(&self) -> Label {
-        self.name.clone()
-    }
-
     pub fn get_index(&self) -> Option<usize> {
         self.index
     }

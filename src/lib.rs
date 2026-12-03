@@ -14,6 +14,7 @@ pub mod solution;
 pub mod io;
 pub mod log;
 pub mod real;
+pub mod observation;
 
 pub fn sally_solver() -> ModelSolvingGraph {
     let mut solver = ModelSolvingGraph::new();

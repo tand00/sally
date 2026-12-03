@@ -208,3 +208,25 @@ pub trait ModelConfiguration<T: Model>: Send + Sync + Clone {
 
     fn parse(model: &T) -> Self;
 }
+
+pub struct ContainedModel {
+    pub model: Box<dyn ModelObject>,
+    pub context: ModelContext,
+    pub initial_state: ModelState
+}
+
+impl ContainedModel {
+
+    pub fn make<T: ModelObject>(mut model: T, marking: InitialMarking) -> Option<Self> {
+        let Ok(context) = model.singleton() else {
+            return None;
+        };
+        let initial_state = context.make_initial_state(&model, marking);
+        Some(ContainedModel { 
+            model: Box::new(model), 
+            context, 
+            initial_state
+        })
+    }
+
+}

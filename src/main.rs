@@ -9,6 +9,7 @@ pub mod solution;
 pub mod io;
 pub mod log;
 pub mod real;
+pub mod observation;
 
 use std::collections::HashMap;
 

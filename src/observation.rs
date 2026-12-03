@@ -6,8 +6,6 @@ use observable::Observable;
 use crate::{computation::virtual_memory::EvaluationType, models::{Action, CompilationError, CompilationResult, Label, Model, ModelClock, ModelContext, ModelMeta, ModelObject, ModelState, ModelVar, class_graph::StateClass, lbl, time::ClockValue}, verification::{Verifiable, VerificationBound, smc::RandomRunIterator}};
 use crate::log;
 
-use super::{Translation, TranslationError, TranslationMeta, TranslationResult, TranslationType};
-
 pub mod function;
 pub mod observable;
 

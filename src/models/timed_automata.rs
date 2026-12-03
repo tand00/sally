@@ -91,7 +91,7 @@ impl Model for TimedAutomaton {
     fn compile(&mut self, context: &mut ModelContext) -> CompilationResult<()> {
         self.id = context.new_model();
         for clock in self.clocks.iter_mut() {
-            *clock = context.add_clock(clock.get_name())
+            *clock = context.add_clock(clock.name.clone())
         }
         let mut compiled_states = Vec::new();
         let mut places_dic = HashMap::new();
